@@ -1,0 +1,41 @@
+# ArgoCD Notifications: report every sync to Release Sentinel.
+# Put the web trigger URL and token in the argocd-notifications-secret:
+#   kubectl -n argocd patch secret argocd-notifications-secret --type merge \
+#     -p '{"stringData":{"sentinel-url":"<webtrigger url>","sentinel-token":"<token>"}}'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  service.webhook.release-sentinel: |
+    url: $sentinel-url
+    headers:
+      - name: Content-Type
+        value: application/json
+      - name: X-Sentinel-Token
+        value: $sentinel-token
+
+  template.sentinel-deploy: |
+    webhook:
+      release-sentinel:
+        method: POST
+        body: |
+          {
+            "service": "{{.app.metadata.name}}",
+            "version": "{{.app.status.sync.revision | trunc 12}}",
+            "environment": "{{index .app.metadata.labels "env" | default "production"}}",
+            "status": "{{if eq .app.status.operationState.phase "Succeeded"}}{{if eq .app.status.health.status "Healthy"}}successful{{else}}degraded{{end}}{{else}}failed{{end}}",
+            "commit": "{{.app.status.sync.revision}}",
+            "rollback": "argocd app rollback {{.app.metadata.name}}",
+            "timestamp": "{{.app.status.operationState.finishedAt}}"
+          }
+
+  trigger.on-sync-finished: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded', 'Error', 'Failed']
+      send: [sentinel-deploy]
+
+# Then subscribe apps, e.g. on the Application:
+#   metadata:
+#     annotations:
+#       notifications.argoproj.io/subscribe.on-sync-finished.release-sentinel: ""

@@ -1,0 +1,27 @@
+# Add this step at the end of your deploy job. It tells Release Sentinel
+# what went out, where, and which Jira issues it contains.
+# Secrets: SENTINEL_WEBHOOK_URL (from `forge webtrigger create`) and SENTINEL_TOKEN.
+
+- name: Report deploy to Release Sentinel
+  if: always()
+  env:
+    URL: ${{ secrets.SENTINEL_WEBHOOK_URL }}
+    TOKEN: ${{ secrets.SENTINEL_TOKEN }}
+    STATUS: ${{ job.status == 'success' && 'successful' || 'failed' }}
+  run: |
+    # Jira keys mentioned in commit messages since the last tag
+    KEYS=$(git log --format=%s "$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)"..HEAD \
+      | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | sort -u | jq -R . | jq -sc .)
+    jq -n \
+      --arg service "payments-api" \
+      --arg version "${GITHUB_REF_NAME}" \
+      --arg env "production" \
+      --arg status "$STATUS" \
+      --arg commit "$GITHUB_SHA" \
+      --arg author "$GITHUB_ACTOR" \
+      --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+      --argjson keys "${KEYS:-[]}" \
+      '{service:$service, version:$version, environment:$env, status:$status, commit:$commit,
+        author:$author, pipelineUrl:$url, issueKeys:$keys,
+        rollback:("argocd app rollback " + $service)}' \
+    | curl -fsS -X POST "$URL" -H "Content-Type: application/json" -H "X-Sentinel-Token: $TOKEN" --data @-
