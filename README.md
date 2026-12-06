@@ -141,11 +141,9 @@ While developing, `forge tunnel` runs your code locally against the real site, a
 
 ## Judges' install link
 
-```bash
-forge deploy -e production
-```
+The app is deployed to the **production** environment and shared with "anyone with the link". The installation link (Jira + Confluence) is in the Devpost submission form. After installing, follow the testing steps above.
 
-Then in the developer console (developer.atlassian.com → My apps → Release Sentinel → Distribution), turn on sharing and copy the install link into the Devpost form. Install it on a clean site and follow steps 3–5 to check it works before you submit.
+To deploy your own copy instead, run `forge deploy -e production`, then turn on sharing in the developer console (My apps → Release Sentinel → Distribution).
 
 ## Roadmap (during the hackathon)
 
