@@ -216,6 +216,16 @@ async function stepIncidents() {
   return `Created 3 past incidents and live incident ${live}. Ask the agent: "Which deploy most likely caused ${live}?"`;
 }
 
+// Only the open demo copies of the live incident (same summary, demo label) are
+// removed, so repeated resets do not pile up duplicate incidents.
+async function removeOldLiveIncidents(key) {
+  const jql = `project = "${key}" AND labels = "${DEMO_LABEL}" AND labels = "incident" AND statusCategory != Done`;
+  const data = await jira('GET', route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary`);
+  const old = (data.issues ?? []).filter((i) => i.fields?.summary === LIVE_INCIDENT.summary).map((i) => i.key);
+  for (const k of old) await jira('DELETE', route`/rest/api/3/issue/${k}`);
+  return old;
+}
+
 /**
  * For recording a clean demo: wipes deploy history, records a fresh 30 days
  * (with payments-api v2.4.0 going out 18 minutes ago) and raises a new live incident.
@@ -225,10 +235,12 @@ export async function resetDemo() {
   const deploys = deployHistory().map(normalizeDeploy).filter(Boolean);
   await saveDeploys(deploys);
   const key = await projectKey();
+  const replaced = await removeOldLiveIncidents(key);
   const project = await projectWithTypes(key);
   const live = await createIssue(project, { ...LIVE_INCIDENT, type: 'Bug' }, { labels: ['incident'] });
+  const was = replaced.length ? ` (replaced ${replaced.join(', ')})` : '';
   return {
-    message: `Cleared ${removed} old deploys, recorded ${deploys.length} fresh ones and raised live incident ${live}. Ask: "Which deploy most likely caused ${live}?"`,
+    message: `Cleared ${removed} old deploys, recorded ${deploys.length} fresh ones and raised live incident ${live}${was}. Ask: "Which deploy most likely caused ${live}?"`,
     incident: live,
   };
 }

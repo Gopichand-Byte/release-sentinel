@@ -200,3 +200,25 @@ test('Teamwork Graph context adds goal and open pull request factors', () => {
   assert.equal(r.score, 15);
   assert.equal(r.teamwork.teams[0].name, 'Team Atlas');
 });
+
+test('triage comment names the cause, rollback and team', async () => {
+  const { buildTriageComment } = await import('../src/engine/comment.js');
+  const doc = buildTriageComment({
+    suspects: [
+      { service: 'payments-api', version: 'v2.4.0', environment: 'production', minutesBefore: 18, score: 100, reasons: ['same service as the incident'], rollback: 'argocd app rollback payments-api --revision 41' },
+      { service: 'search-api', version: 'v2.3.21', environment: 'production', minutesBefore: 45, score: 48, reasons: [] },
+    ],
+    escalateTo: [{ name: 'Team Atlas', members: ['Kevin Campbell'] }],
+  });
+  const flat = JSON.stringify(doc);
+  assert.equal(doc.type, 'doc');
+  assert.match(flat, /payments-api v2\.4\.0/);
+  assert.match(flat, /codeBlock/);
+  assert.match(flat, /argocd app rollback payments-api --revision 41/);
+  assert.match(flat, /search-api v2\.3\.21/);
+  assert.match(flat, /Team Atlas \(Kevin Campbell\)/);
+
+  const none = JSON.stringify(buildTriageComment({ suspects: [], escalateTo: [] }));
+  assert.match(none, /No deploy went out/);
+  assert.doesNotMatch(none, /Escalate/);
+});

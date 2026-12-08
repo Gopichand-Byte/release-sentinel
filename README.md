@@ -135,7 +135,7 @@ While developing, `forge tunnel` runs your code locally against the real site, a
    - "Which deploy most likely caused SENTINEL-&lt;live incident number shown on the setup page&gt;?" → payments-api v2.4.0, about 18 minutes before
    - "Tell me about payments-api"
    - "Draft the postmortem" → a Confluence page in the SENTINEL space
-4. Open any v2.4.0 work item, choose the **Apps** icon under the title and add the **Release Sentinel** panel. On an incident (for example the live one) the same panel switches to incident triage.
+4. Open any v2.4.0 work item, choose the **Apps** icon under the title and add the **Release Sentinel** panel. On an incident (for example the live one) the same panel switches to incident triage. Click **Post triage to incident** to add the likely cause, rollback command and team to escalate to as a Jira comment.
 5. MCP and skill: in Rovo Studio, create an agent, choose **Add tools** and add the Release Sentinel tools and the **release-readiness** skill.
 6. **Teamwork Graph (goals, owning team, escalation):** link a goal to SENTINEL-1 (open the goal → Jira tab → Add Jira work item) and a team to the SENTINEL space (team profile → Add Jira space). If the panel shows "The Teamwork Graph did not allow this account to query the organization", open https://teamwork-graph.atlassian.com/query-builder once, sign in and pick your site; this one-time consent is a known requirement on provisioned demo sites.
 

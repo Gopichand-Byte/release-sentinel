@@ -132,7 +132,7 @@ const App = () => {
               {busy ? 'Working…' : 'Load demo scenario'}
             </Button>
             <Button onClick={reset} isDisabled={busy}>
-              Reset demo (fresh deploys + new live incident)
+              Reset demo (fresh deploys + replace live incident)
             </Button>
           </Inline>
           {resetMsg && (

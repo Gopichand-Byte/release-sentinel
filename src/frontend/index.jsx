@@ -91,7 +91,15 @@ function GoalList({ goals }) {
 function IncidentView({ data, onReload }) {
   const [pm, setPm] = useState(null);
   const [drafting, setDrafting] = useState(false);
+  const [posted, setPosted] = useState(null);
+  const [posting, setPosting] = useState(false);
   const top = data.suspects?.[0];
+
+  const post = async () => {
+    setPosting(true);
+    setPosted(await invoke('postToIncident'));
+    setPosting(false);
+  };
 
   const draft = async () => {
     setDrafting(true);
@@ -157,12 +165,30 @@ function IncidentView({ data, onReload }) {
       )}
 
       <TeamList teams={data.escalateTo} title="Escalate to" />
+      {!data.escalateTo?.length && (
+        <SectionMessage appearance="information" title="No owning team found yet">
+          <Text size="small">
+            {(data.teamworkNotes ?? [])[0] ??
+              'Link a team to this Jira space (team profile → Add Jira space) and click Re-check. Right after install the first Teamwork Graph lookup can take a moment.'}
+          </Text>
+        </SectionMessage>
+      )}
 
       {pm?.page?.url && (
         <SectionMessage appearance="success" title="Postmortem drafted">
           <Link href={pm.page.url} openNewTab>
             {pm.page.title}
           </Link>
+        </SectionMessage>
+      )}
+      {posted?.ok && (
+        <SectionMessage appearance="success" title="Triage posted">
+          <Text>Added as a comment on {posted.incidentKey}.</Text>
+        </SectionMessage>
+      )}
+      {posted?.error && (
+        <SectionMessage appearance="error" title="Could not post the triage">
+          <Text>{posted.error}</Text>
         </SectionMessage>
       )}
       {pm?.error && (
@@ -174,6 +200,9 @@ function IncidentView({ data, onReload }) {
       <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" onClick={draft} isDisabled={drafting || Boolean(pm?.page)}>
           {drafting ? 'Drafting…' : 'Draft postmortem in Confluence'}
+        </Button>
+        <Button onClick={post} isDisabled={posting || Boolean(posted?.ok)}>
+          {posting ? 'Posting…' : 'Post triage to incident'}
         </Button>
         <Button appearance="subtle" onClick={onReload}>
           Re-check

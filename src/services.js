@@ -10,6 +10,8 @@ import { computeReleaseRisk, changeFailureRate } from './engine/risk';
 import { rankSuspects } from './engine/suspects';
 import { isIncidentIssue } from './engine/incident';
 import { releaseContext, owningTeams } from './atlassian/teamwork';
+import { buildTriageComment } from './engine/comment';
+import api, { route } from '@forge/api';
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 
@@ -182,4 +184,16 @@ export async function panelView(issueKey, opts = {}) {
     return { mode: 'incident', issue: { key: issue.key, summary: issue.summary, status: issue.status }, ...sus };
   }
   return { mode: 'release', ...(await assessRisk({ issueKey }, opts)) };
+}
+
+/** Adds the triage (likely cause, rollback, who to escalate to) as a comment on the incident, as the signed-in user. */
+export async function postTriageComment({ incidentKey }, opts = {}) {
+  const sus = await suspectsForIncident({ incidentKey }, opts);
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${incidentKey}/comment`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body: buildTriageComment(sus) }),
+  });
+  if (!res.ok) throw new Error(`Could not add the comment (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  return { ok: true, incidentKey };
 }

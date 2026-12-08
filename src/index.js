@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { webTrigger, NeedsAuthenticationError } from '@forge/api';
 import { config } from './config';
-import { assessRisk, suspectsForIncident, serviceContext, writePostmortem, panelView } from './services';
+import { assessRisk, suspectsForIncident, serviceContext, writePostmortem, panelView, postTriageComment } from './services';
 import { normalizeDeploy } from './engine/runbook';
 import { saveDeploy, countDeploys, clearDeploys } from './atlassian/deploys';
 import { getSettings, saveSettings } from './settings';
@@ -74,6 +74,13 @@ resolver.define('getRisk', async ({ context }) => {
 resolver.define('draftPostmortem', async ({ context }) => {
   try {
     return await writePostmortem({ incidentKey: context?.extension?.issue?.key }, { cloudId: cloudIdFrom(context) });
+  } catch (e) {
+    return { error: e.message };
+  }
+});
+resolver.define('postToIncident', async ({ context }) => {
+  try {
+    return await postTriageComment({ incidentKey: context?.extension?.issue?.key }, { cloudId: cloudIdFrom(context) });
   } catch (e) {
     return { error: e.message };
   }
