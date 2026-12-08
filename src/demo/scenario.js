@@ -222,8 +222,27 @@ async function removeOldLiveIncidents(key) {
   const jql = `project = "${key}" AND labels = "${DEMO_LABEL}" AND labels = "incident" AND statusCategory != Done`;
   const data = await jira('GET', route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary`);
   const old = (data.issues ?? []).filter((i) => i.fields?.summary === LIVE_INCIDENT.summary).map((i) => i.key);
-  for (const k of old) await jira('DELETE', route`/rest/api/3/issue/${k}`);
-  return old;
+  const replaced = [];
+  for (const k of old) {
+    try {
+      await jira('DELETE', route`/rest/api/3/issue/${k}`);
+    } catch (e) {
+      // Without "Delete issues" permission: close it and drop the incident label
+      // so it no longer counts as an incident.
+      console.warn(`Could not delete ${k} (${e.status}); closing it instead.`);
+      try {
+        await jira('PUT', route`/rest/api/3/issue/${k}`, {
+          update: { labels: [{ remove: 'incident' }, { add: 'sentinel-demo-replaced' }] },
+        });
+        await transitionTo(k, 'done');
+      } catch (e2) {
+        console.warn(`Could not close ${k}: ${e2.message}`);
+        continue;
+      }
+    }
+    replaced.push(k);
+  }
+  return replaced;
 }
 
 /**
@@ -235,7 +254,10 @@ export async function resetDemo() {
   const deploys = deployHistory().map(normalizeDeploy).filter(Boolean);
   await saveDeploys(deploys);
   const key = await projectKey();
-  const replaced = await removeOldLiveIncidents(key);
+  const replaced = await removeOldLiveIncidents(key).catch((e) => {
+    console.warn(`Live incident clean-up skipped: ${e.message}`);
+    return [];
+  });
   const project = await projectWithTypes(key);
   const live = await createIssue(project, { ...LIVE_INCIDENT, type: 'Bug' }, { labels: ['incident'] });
   const was = replaced.length ? ` (replaced ${replaced.join(', ')})` : '';
