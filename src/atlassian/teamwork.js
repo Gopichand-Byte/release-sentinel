@@ -5,6 +5,7 @@
 // the risk check.
 
 import api from '@forge/api';
+import { kvs } from '@forge/kvs';
 
 const MAX_ITEMS = 10; // work items to look up per release
 // "not permitted to query this organization" fails intermittently on Forge
@@ -74,10 +75,14 @@ export const projectAri = (cloudId, projectId) => `ari:cloud:jira:${cloudId}:pro
 /** Teams linked to a Jira space, each with a few member names. */
 export async function owningTeams(cloudId, projectId, notes = []) {
   if (!cloudId || !projectId) return [];
+  // The last good answer is kept so a slow or throttled Teamwork Graph call
+  // does not drop the team or its members from an incident view.
+  const cacheKey = `teams:${projectId}`;
+  const cached = (await kvs.get(cacheKey).catch(() => null)) ?? [];
   try {
     const data = await twg('spaceTeams', { spaceAri: projectAri(cloudId, projectId) });
     const teams = nodes(data.atlassianTeamsBySpace).filter((n) => n.__typename === 'AtlassianTeam');
-    return Promise.all(
+    const result = await Promise.all(
       teams.slice(0, 2).map(async (t) => {
         let members = [];
         try {
@@ -88,10 +93,14 @@ export async function owningTeams(cloudId, projectId, notes = []) {
         } catch (e) {
           notes.push(`Could not read members of ${t.displayName}: ${e.message}`);
         }
+        if (!members.length) members = cached.find((c) => c.id === t.id)?.members ?? [];
         return { id: t.id, name: t.displayName, url: t.profileUrl, members };
       }),
     );
+    if (result.length) await kvs.set(cacheKey, result).catch(() => {});
+    return result;
   } catch (e) {
+    if (cached.length) return cached;
     notes.push(`Teamwork Graph (teams) unavailable: ${e.message}`);
     return [];
   }
