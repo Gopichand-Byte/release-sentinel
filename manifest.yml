@@ -32,6 +32,9 @@ modules:
              team with its members, so the user knows who to tell. Skip this
              section if teamwork has no goals and no teams.
            - If no factor scored, say so plainly and give GO.
+           - If the verdict is NOT ASSESSED, say that no work items were found
+             for that release, give the reason from the result, and do not
+             call it safe. Ask the user to check the fix version name.
 
         2. Incident triage ("what caused INC-12?", "which deploy broke this?"):
            - Call find-suspect-deploys with the incident issue key.

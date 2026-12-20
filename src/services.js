@@ -54,6 +54,7 @@ async function serviceSnapshot(service, settings, owners) {
 
 export async function assessRisk(input, { cloudId } = {}) {
   const release = await resolveRelease(input);
+  if (!release.issues.length) return computeReleaseRisk({ release, services: {} });
   const serviceNames = [...new Set(release.issues.flatMap((i) => i.components))];
   const [owners, settings, teamwork] = await Promise.all([
     getComponentOwners(release.projectKey),

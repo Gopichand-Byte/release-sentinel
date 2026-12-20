@@ -88,7 +88,7 @@ test('score is capped at 100', () => {
 test('Friday afternoon in team timezone adds timing risk', () => {
   const friday = new Date('2026-12-11T10:00:00Z'); // 15:30 IST
   assert.deepEqual(localTime(friday, 330), { day: 5, hour: 15 });
-  const r = computeReleaseRisk({ release: { name: 'x', issues: [] }, services: {}, now: friday });
+  const r = computeReleaseRisk({ release: { name: 'x', issues: [issue('X-1', 'Medium', 'done', [])] }, services: {}, now: friday });
   assert.equal(r.factors[0].id, 'timing');
   assert.equal(r.score, 10);
 });
@@ -221,4 +221,24 @@ test('triage comment names the cause, rollback and team', async () => {
   const none = JSON.stringify(buildTriageComment({ suspects: [], escalateTo: [] }));
   assert.match(none, /No deploy went out/);
   assert.doesNotMatch(none, /Escalate/);
+});
+
+test('empty release is NOT ASSESSED, never GO', () => {
+  const r = computeReleaseRisk({ release: { name: 'v9.9', issues: [] }, services: {}, now: TUESDAY_MORNING });
+  assert.equal(r.verdict, 'NOT ASSESSED');
+  assert.equal(r.level, 'NOT_ASSESSED');
+  assert.equal(r.score, null);
+  assert.equal(r.issueCount, 0);
+  assert.match(r.reason, /No Jira work items found for v9\.9/);
+});
+
+test('a release with work items and nothing risky is still GO', () => {
+  const r = computeReleaseRisk({
+    release: { name: 'v1.0', issues: [issue('A-1', 'Medium', 'done', [])] },
+    services: {},
+    now: TUESDAY_MORNING,
+  });
+  assert.equal(r.verdict, 'GO');
+  assert.equal(r.score, 0);
+  assert.equal(r.issueCount, 1);
 });

@@ -16,7 +16,7 @@ Use this skill when someone asks whether a release, fix version or work item is 
 ## How to answer
 
 1. Call the right tool. Never estimate a score yourself.
-2. Map the level to a verdict: LOW = GO, MEDIUM = GO WITH CAUTION, HIGH = NO-GO.
+2. Map the level to a verdict: LOW = GO, MEDIUM = GO WITH CAUTION, HIGH = NO-GO. If the verdict is NOT ASSESSED (no work items in the release), say nothing was checked and never call the release safe.
 3. List the factors that scored points, highest first, each with its evidence (work item keys, incident keys, runbook links).
 4. Finish with the recommendations as a short checklist.
 5. For incidents, name the top suspect deploy, how many minutes before the incident it went out, why it ranks first, and the rollback command if the result has one.

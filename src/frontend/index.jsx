@@ -236,6 +236,14 @@ const App = () => {
   }
   if (risk.mode === 'incident') return <IncidentView data={risk} onReload={load} />;
 
+  if (risk.level === 'NOT_ASSESSED') {
+    return (
+      <SectionMessage appearance="warning" title={`${risk.release}: not assessed`}>
+        <Text>{risk.reason}</Text>
+      </SectionMessage>
+    );
+  }
+
   const runbooks = Object.entries(risk.runbooks ?? {}).filter(([, url]) => url);
 
   return (

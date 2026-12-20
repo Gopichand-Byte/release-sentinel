@@ -43,6 +43,24 @@ export function computeReleaseRisk({ release, services, now = new Date(), tzOffs
   const factors = [];
   const serviceNames = Object.keys(services);
 
+  // Nothing to check is not the same as nothing risky: never give GO for an
+  // empty release (for example a mistyped or not yet planned fix version).
+  if (!release.issues?.length) {
+    return {
+      release: release.name,
+      score: null,
+      level: 'NOT_ASSESSED',
+      verdict: 'NOT ASSESSED',
+      reason: `No Jira work items found for ${release.name}, so nothing could be checked. Check the fix version name and that work items are assigned to it.`,
+      services: [],
+      issueCount: 0,
+      factors: [],
+      teamwork: null,
+      changeFailureRates: [],
+      generatedAt: now.toISOString(),
+    };
+  }
+
   // 1. Past incidents on the services this release touches
   const incidents = serviceNames.flatMap((s) => services[s].incidents.map((i) => ({ ...i, service: s })));
   if (incidents.length > 0) {
