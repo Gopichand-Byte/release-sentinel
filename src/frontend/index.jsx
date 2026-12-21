@@ -295,13 +295,13 @@ const App = () => {
         </Stack>
       )}
 
-      {(risk.teamworkNotes ?? []).length > 0 && (
+      {(risk.teamworkNotes ?? []).length > 0 && !risk.teamwork?.goals?.length && !risk.teamwork?.teams?.length && (
         <SectionMessage appearance="information" title="Teamwork Graph">
-          {risk.teamworkNotes.slice(0, 3).map((n) => (
-            <Text key={n} size="small">
-              {n}
-            </Text>
-          ))}
+          <Text size="small">
+            {/query-builder|not allowed this account/i.test(risk.teamworkNotes.join(' '))
+              ? risk.teamworkNotes.find((n) => /query-builder|not allowed this account/i.test(n))
+              : 'Goals and owning team could not be read from the Teamwork Graph right now. Click Re-check in a moment.'}
+          </Text>
         </SectionMessage>
       )}
       {(risk.notes ?? []).map((n) => (

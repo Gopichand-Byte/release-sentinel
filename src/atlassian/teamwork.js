@@ -10,7 +10,7 @@ import { kvs } from '@forge/kvs';
 const MAX_ITEMS = 10; // work items to look up per release
 // "not permitted to query this organization" fails intermittently on Forge
 // demo sites (same user and query succeed moments later), so it is retried too.
-const RETRYABLE = /RATE_LIMIT|THROTTL|429|502|503|504|not permitted to query this organization/i;
+const RETRYABLE = /RATE_LIMIT|THROTTL|429|502|503|504|not permitted to query this organization|temporarily unavailable|retry after/i;
 const ATTEMPTS = 4;
 
 // Operation names must look like <company>_<operation> or the API answers
